@@ -2510,6 +2510,15 @@ mod tests {
     #[cfg_attr(feature = "runtime-async-std", async_std::test)]
     async fn status() {
         {
+            let response = b"* STATUS INBOX (MESSAGES 231)\r\n\
+                A0001 OK STATUS completed\r\n"
+                .to_vec();
+            let mut session = mock_session!(MockStream::new(response));
+            let status = session.status("Inbox", "(MESSAGES)").await.unwrap();
+            assert_eq!(status.exists, 231);
+        }
+
+        {
             let response = b"* STATUS INBOX (UIDNEXT 25)\r\n\
                 A0001 OK [CLIENTBUG] Status on selected mailbox completed (0.001 + 0.000 secs).\r\n"
                 .to_vec();

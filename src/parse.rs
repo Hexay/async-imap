@@ -91,6 +91,11 @@ pub(crate) fn parse_fetches<T: Stream<Item = io::Result<ResponseData>> + Unpin +
     )
 }
 
+/// Compares mailbox names. `INBOX` is the only one that is case-insensitive.
+fn is_same_mailbox(a: &str, b: &str) -> bool {
+    a == b || (a.eq_ignore_ascii_case("INBOX") && b.eq_ignore_ascii_case("INBOX"))
+}
+
 pub(crate) async fn parse_status<T: Stream<Item = io::Result<ResponseData>> + Unpin + Send>(
     stream: &mut T,
     expected_mailbox: &str,
@@ -126,7 +131,7 @@ pub(crate) async fn parse_status<T: Stream<Item = io::Result<ResponseData>> + Un
                 }
             }
             Response::MailboxData(MailboxDatum::Status { mailbox, status })
-                if mailbox == expected_mailbox =>
+                if is_same_mailbox(mailbox, expected_mailbox) =>
             {
                 for attribute in status {
                     match attribute {
@@ -370,7 +375,7 @@ pub(crate) async fn parse_metadata<T: Stream<Item = io::Result<ResponseData>> + 
             // METADATA Response with Values
             // <https://datatracker.ietf.org/doc/html/rfc5464.html#section-4.4.1>
             Response::MailboxData(MailboxDatum::MetadataSolicited { mailbox, values })
-                if mailbox == mailbox_name =>
+                if is_same_mailbox(mailbox, mailbox_name) =>
             {
                 res_values.extend_from_slice(values.as_slice());
             }
